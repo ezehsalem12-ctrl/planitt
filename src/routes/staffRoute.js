@@ -4,13 +4,18 @@ import {
   loginStaff,
   getMyStaff,
   updateStaff,
+  getStaffProfile,
 } from "../controllers/staffController.js";
 import authMiddleware from "../middleware/authMiddleware.js";
+import staffAuthMiddleware from "../middleware/staffAuthMiddleware.js";
 
 const router = express.Router();
 
 // Public staff login route
 router.post("/login", loginStaff);
+
+// Get authenticated staff profile
+router.get("/me", staffAuthMiddleware, getStaffProfile);
 
 // Get all staff members belonging to the organiser
 router.get("/", authMiddleware, getMyStaff);

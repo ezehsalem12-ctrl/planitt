@@ -21,7 +21,10 @@ const staffAuthMiddleware = async (req, res, next) => {
       });
     }
 
-    const staff = await Staff.findById(decoded.staffId);
+    const staff = await Staff.findById(decoded.staffId).populate(
+      "events",
+      "title slug status startDate",
+    );
 
     if (!staff || !staff.isActive) {
       return res.status(401).json({

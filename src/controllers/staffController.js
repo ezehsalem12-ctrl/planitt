@@ -113,7 +113,9 @@ export const loginStaff = async (req, res, next) => {
     // Find staff account and include password
     const staff = await Staff.findOne({
       email: email.trim().toLowerCase(),
-    }).select("+password");
+    })
+      .select("+password")
+      .populate("events", "title slug status startDate");
 
     if (!staff) {
       return res.status(401).json({
@@ -262,6 +264,18 @@ export const updateStaff = async (req, res, next) => {
     return res.status(200).json({
       message: "Staff member updated successfully",
       staff,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get authenticated staff profile
+export const getStaffProfile = async (req, res, next) => {
+  try {
+    return res.status(200).json({
+      message: "Staff profile retrieved successfully",
+      staff: req.staff,
     });
   } catch (error) {
     next(error);
