@@ -179,27 +179,16 @@ export const getMyStaff = async (req, res, next) => {
   }
 };
 
-// Update an existing staff member's event assignments
+// Update an existing staff member
 export const updateStaff = async (req, res, next) => {
   try {
     const { staffId } = req.params;
-    const { eventIds } = req.body;
+    const { eventIds, role, isActive } = req.body;
 
     // Validate staff ID
     if (!/^[0-9a-fA-F]{24}$/.test(staffId)) {
       return res.status(400).json({
         message: "Invalid staff ID",
-      });
-    }
-
-    // Validate event IDs
-    if (
-      !Array.isArray(eventIds) ||
-      eventIds.length === 0 ||
-      eventIds.some((id) => !/^[0-9a-fA-F]{24}$/.test(id))
-    ) {
-      return res.status(400).json({
-        message: "Valid event assignments are required",
       });
     }
 
@@ -215,27 +204,63 @@ export const updateStaff = async (req, res, next) => {
       });
     }
 
-    // Confirm all events belong to this organiser
-    const events = await Event.find({
-      _id: { $in: eventIds },
-      organizer: req.user.userId,
-    });
+    // Validate event assignments when provided
+    if (eventIds !== undefined) {
+      if (
+        !Array.isArray(eventIds) ||
+        eventIds.length === 0 ||
+        eventIds.some((id) => !/^[0-9a-fA-F]{24}$/.test(id))
+      ) {
+        return res.status(400).json({
+          message: "Valid event assignments are required",
+        });
+      }
 
-    // Remove duplicate event IDs before comparing
-    const uniqueEventIds = [...new Set(eventIds.map((id) => id.toString()))];
+      const uniqueEventIds = [...new Set(eventIds.map((id) => id.toString()))];
 
-    if (events.length !== uniqueEventIds.length) {
-      return res.status(403).json({
-        message: "One or more events do not belong to your account",
+      // Confirm all events belong to this organiser
+      const events = await Event.find({
+        _id: { $in: uniqueEventIds },
+        organizer: req.user.userId,
       });
+
+      if (events.length !== uniqueEventIds.length) {
+        return res.status(403).json({
+          message: "One or more events do not belong to your account",
+        });
+      }
+
+      staff.events = uniqueEventIds;
     }
 
-    // Update staff event assignments
-    staff.events = uniqueEventIds;
+    // Validate and update staff role
+    if (role !== undefined) {
+      const allowedRoles = ["ticket_checker", "event_manager"];
+
+      if (!allowedRoles.includes(role)) {
+        return res.status(400).json({
+          message: "Invalid staff role",
+        });
+      }
+
+      staff.role = role;
+    }
+
+    // Validate and update account status
+    if (isActive !== undefined) {
+      if (typeof isActive !== "boolean") {
+        return res.status(400).json({
+          message: "Account status must be true or false",
+        });
+      }
+
+      staff.isActive = isActive;
+    }
+
     await staff.save();
 
     return res.status(200).json({
-      message: "Staff event assignments updated successfully",
+      message: "Staff member updated successfully",
       staff,
     });
   } catch (error) {
